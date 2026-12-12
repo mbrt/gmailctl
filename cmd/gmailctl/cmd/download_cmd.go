@@ -61,7 +61,7 @@ func download(outputPath string) (err error) {
 	} else {
 		f, e := os.OpenFile(outputPath, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0600)
 		if e != nil {
-			return fmt.Errorf("opening output: %w", err)
+			return fmt.Errorf("opening output: %w", e)
 		}
 		defer func() {
 			e = f.Close()
