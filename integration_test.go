@@ -15,6 +15,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	gmailv1 "google.golang.org/api/gmail/v1"
 
 	"github.com/mbrt/gmailctl/internal/engine/api"
 	"github.com/mbrt/gmailctl/internal/engine/apply"
@@ -119,6 +120,28 @@ func TestIntegration(t *testing.T) {
 			assert.Equal(t, string(b), cfgxml.String())
 		})
 	}
+}
+
+func TestIntegrationRemoveEmptyAction(t *testing.T) {
+	srv := fakegmail.NewService(context.Background(), t)
+	gapi := api.NewFromService(srv)
+	_, err := srv.Users.Settings.Filters.Create("me", &gmailv1.Filter{
+		Action:   &gmailv1.FilterAction{},
+		Criteria: &gmailv1.FilterCriteria{From: "foo@bar.com"},
+	}).Do()
+	require.Nil(t, err)
+
+	upres, err := apply.FromAPI(gapi)
+	require.Nil(t, err)
+	d, err := apply.Diff(apply.GmailConfig{}, upres, false, apply.DefaultContextLines, false /* colorize */)
+	require.Nil(t, err)
+	require.Len(t, d.FiltersDiff.Removed, 1)
+	err = apply.Apply(d, gapi, true)
+	require.Nil(t, err)
+
+	upres, err = apply.FromAPI(gapi)
+	require.Nil(t, err)
+	assert.Empty(t, upres.Filters)
 }
 
 func TestIntegrationImportExport(t *testing.T) {

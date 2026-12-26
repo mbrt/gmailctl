@@ -87,7 +87,9 @@ func importFilter(gf *gmailv1.Filter, lmap LabelMap) (filter.Filter, error) {
 func importAction(action *gmailv1.FilterAction, lmap LabelMap) (filter.Actions, error) {
 	res := filter.Actions{}
 	if action == nil {
-		return res, errors.New("empty action")
+		// Gmail keeps filters that do nothing, for example after the label they
+		// apply is deleted. They have to be imported to be removed by a diff.
+		return res, nil
 	}
 	if err := checkUnsupportedFields(*action, unsupportedActionFields); err != nil {
 		return res, fmt.Errorf("criteria: %w", err)
@@ -101,9 +103,6 @@ func importAction(action *gmailv1.FilterAction, lmap LabelMap) (filter.Actions, 
 	}
 	res.Forward = action.Forward
 
-	if res.Empty() {
-		return res, errors.New("empty or unsupported action")
-	}
 	return res, nil
 }
 
