@@ -44,6 +44,23 @@ func TestImportPreservesRawParens(t *testing.T) {
 	assert.Equal(t, fs[0].Criteria, pres.Filters[0].Criteria)
 }
 
+func TestImportEmptyAction(t *testing.T) {
+	fs := filter.Filters{
+		{
+			Criteria: filter.Criteria{From: "a@example.com"},
+			Action:   filter.Actions{Star: true},
+		},
+		{
+			Criteria: filter.Criteria{From: "b@example.com"},
+		},
+	}
+
+	cfg, err := Import(fs, nil)
+	require.ErrorContains(t, err, "filter #1")
+	require.ErrorContains(t, err, "empty action")
+	assert.Empty(t, cfg.Rules)
+}
+
 func TestNeedsEscape(t *testing.T) {
 	tests := []struct {
 		name string

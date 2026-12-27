@@ -204,23 +204,27 @@ func TestImportBad(t *testing.T) {
 	assert.NotNil(t, err)
 	assert.Len(t, imported, 1)
 
+	// The criteria are still required without an action.
 	filters = []*gmailv1.Filter{
-		{
-			Action: nil,
-			Criteria: &gmailv1.FilterCriteria{
-				From: "foo@bar.com",
-			},
-		},
-		{
-			Action: &gmailv1.FilterAction{
-				AddLabelIds: []string{labelIDTrash},
-			},
-			Criteria: &gmailv1.FilterCriteria{
-				From: "foo@bar.com",
-			},
-		},
+		{Action: nil, Criteria: nil},
 	}
 	imported, err = Import(filters, emptyLabelMap())
 	assert.NotNil(t, err)
-	assert.Len(t, imported, 1)
+	assert.Empty(t, imported)
+}
+
+func TestImportEmptyAction(t *testing.T) {
+	criteria := &gmailv1.FilterCriteria{From: "foo@bar.com"}
+	filters := []*gmailv1.Filter{
+		{Id: "nil", Action: nil, Criteria: criteria},
+		{Id: "empty", Action: &gmailv1.FilterAction{}, Criteria: criteria},
+	}
+	imported, err := Import(filters, emptyLabelMap())
+	expected := filter.Filters{
+		{ID: "nil", Criteria: filter.Criteria{From: "foo@bar.com"}},
+		{ID: "empty", Criteria: filter.Criteria{From: "foo@bar.com"}},
+	}
+
+	assert.Nil(t, err)
+	assert.Equal(t, expected, imported)
 }

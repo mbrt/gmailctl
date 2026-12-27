@@ -127,6 +127,11 @@ func needsEscape(s string) bool {
 }
 
 func fromActions(c filter.Actions) (v1alpha3.Actions, error) {
+	if c.Empty() {
+		// The config doesn't allow rules without actions.
+		return v1alpha3.Actions{}, errors.New("empty action: delete the filter in Gmail or add an action to it")
+	}
+
 	res := v1alpha3.Actions{
 		Category: c.Category,
 		Archive:  c.Archive,
