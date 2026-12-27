@@ -7,7 +7,6 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/mbrt/gmailctl/internal/engine/filter"
 	"github.com/mbrt/gmailctl/internal/engine/rimport"
 )
 
@@ -91,11 +90,7 @@ func downloadWithOut(out io.Writer, includeLabels bool) error {
 	if !includeLabels {
 		labels = nil
 	}
-	filters, skipped := withoutEmptyActions(upstream.Filters)
-	if skipped > 0 {
-		stderrPrintf("Warning: Skipping %d filter(s) without any action.\n", skipped)
-	}
-	cfg, err := rimport.Import(filters, labels)
+	cfg, err := rimport.Import(upstream.Filters, labels)
 	if err != nil {
 		return err
 	}
@@ -105,16 +100,4 @@ func downloadWithOut(out io.Writer, includeLabels bool) error {
 		return fmt.Errorf("converting to Jsonnet: %w", err)
 	}
 	return nil
-}
-
-// withoutEmptyActions removes the filters that do nothing, because they have no
-// equivalent in the config. It also returns how many were removed.
-func withoutEmptyActions(fs filter.Filters) (filter.Filters, int) {
-	var res filter.Filters
-	for _, f := range fs {
-		if !f.Action.Empty() {
-			res = append(res, f)
-		}
-	}
-	return res, len(fs) - len(res)
 }
